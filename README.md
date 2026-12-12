@@ -2,6 +2,9 @@
 
 Pequena demonstração do protocolo MQTT numa simulação de casa inteligente. Um Raspberry Pi 4 corre o broker Mosquitto, um ESP32 com sensor de distância publica quando alguém se aproxima da entrada, e outro ESP32 com um LED subscreve e acende. O tráfego é observado com o Wireshark por ssh ao Raspberry Pi.
 
+<img src="https://i.imgur.com/auI7Jdk.jpeg" alt="image1" width="300">
+<img src="https://i.imgur.com/in1iqke.jpeg" alt="image2" width="300">
+
 ## O que faz
 
 - publisher/: ESP32 com sensor HC-SR04. Deteta presença quando algo está a menos de 30cm e publica o estado.
@@ -12,6 +15,8 @@ Pequena demonstração do protocolo MQTT numa simulação de casa inteligente. U
 
 - casa/porta/estado - presença (ON/OFF), publicado pelo sensor
 - casa/luz/estado - ON/OFF/offline da luz
+
+<img src="https://i.imgur.com/V5pIfS2.png" alt="image3" width="450">
 
 ## Ligações
 
