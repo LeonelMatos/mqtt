@@ -18,11 +18,17 @@ const int LED_PIN = 13;
 //Topics
 const char* T_MOV = "casa/porta/estado";
 const char* T_LED = "casa/luz/estado";
+const char* T_STATE = "casa/porta/active";
 
 WiFiClient net;
 PubSubClient mqtt(net);
 
 bool ledOn = false;
+//Last Will test
+bool sensorOffline = false;
+bool alertBlinkOn = false;
+unsigned long lastBlink = 0;
+const unsigned long ALERT_BLINK_MS = 100;
 
 //Status Led blinks while condition is false. Loading status
 void blinkWhile(bool (*done)(), unsigned long periodMs) {
@@ -33,6 +39,16 @@ void blinkWhile(bool (*done)(), unsigned long periodMs) {
         delay(periodMs);
     }
     digitalWrite(LED_PIN, ledOn ? HIGH : LOW);
+}
+
+//Last Will led output
+void alertBlink() {
+    if (!sensorOffline) return;
+    if (millis() - lastBlink >= ALERT_BLINK_MS) {
+        lastBlink = millis();
+        alertBlinkOn = !alertBlinkOn;
+        digitalWrite(LED_PIN, alertBlinkOn);
+    }
 }
 
 bool wifiUp() { return WiFi.status() == WL_CONNECTED; }
@@ -48,6 +64,12 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
     for (unsigned int i = 0; i < length; i++)
         msg += (char)payload[i];
     Serial.printf("[%s] %s\n", topic, msg.c_str());
+
+    if (strcmp(topic, T_STATE) == 0) {
+        sensorOffline = (msg == "offline");
+        if (!sensorOffline) digitalWrite(LED_PIN, ledOn ? HIGH : LOW); //resets led
+        return;
+    }
 
     if (msg == "ON") setLed(true);
     else if (msg == "OFF") setLed(false);
@@ -72,6 +94,7 @@ void connectMqtt() {
         if (mqtt.connect(id.c_str(), T_LED, 1, true, "offline")) {
             Serial.println("OK");
             mqtt.subscribe(T_MOV, 1);
+            mqtt.subscribe(T_STATE, 1);
             mqtt.publish(T_LED, ledOn ? "ON" : "OFF", true);
         }
         else {
@@ -85,6 +108,7 @@ void setup() {
     Serial.begin(115200);
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
+    WiFi.setSleep(false); //Reduces the wifi latency time 200ms→20ms
     connectWifi();
     mqtt.setServer(MQTT_HOST, MQTT_PORT);
     mqtt.setCallback(onMessage);
@@ -94,4 +118,5 @@ void loop() {
     if (WiFi.status() != WL_CONNECTED) connectWifi();
     if (!mqtt.connected()) connectMqtt();
     mqtt.loop();
+    alertBlink();
 }

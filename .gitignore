@@ -1,3 +1,4 @@
 .vscode
 secrets.h
 *.sh
+*.pcapng
